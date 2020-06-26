@@ -56,7 +56,7 @@ class Bot:
     def send_message(self, text, alias='Bot'):
         pprint(self.rocket.chat_post_message(text, channel=settings.CHANNEL, alias=alias).json())
 
-    def ai_answer(self, input_text):
+    def agent_answer(self, input_text):
         if settings.AGENT_ANSWER:
             request = apiai.ApiAI(settings.AGENT_TOKEN).text_request()
             request.lang = settings.AGENT_LANG
@@ -85,7 +85,7 @@ class Bot:
             for i in self.history()['messages']:
                 if i['u']['username'] != settings.BOT_NAME:
                     if f'@{settings.BOT_NAME}' in i['msg']:
-                        self.ai_answer(i['msg'])
+                        self.agent_answer(i['msg'])
                     else:
                         for t in settings.TRIGGERS.keys():
                             if t in i['msg']:

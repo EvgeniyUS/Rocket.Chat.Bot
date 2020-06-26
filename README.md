@@ -1,4 +1,4 @@
-# VeiL.Chat.Bot
+# **VeiL.Chat.Bot**
 
-###start:
->python3 <path_to_bot.py>
+**start:**
+>python3 /`<path>`/bot.py
