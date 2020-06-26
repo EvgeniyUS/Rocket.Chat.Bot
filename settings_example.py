@@ -1,0 +1,31 @@
+START_MESSAGE = 'Chat.Bot is running.\n<Ctrl-C> to stop.'
+CHAT_URL = 'https://chat.example/'
+CHANNEL = 'CHANNEL'
+BOT_NAME = 'bot_name'
+BOT_PASSWORD = 'bot_password'
+ANSWER_LIST_1 = [
+    'massege_1',
+    'message_2',
+]
+ANSWER_LIST_2 = [
+    'message_1',
+    'message_2',
+]
+TRIGGERS = {
+    'trigger_1': ANSWER_LIST_1,
+    'trigger_2': ANSWER_LIST_2,
+}
+TIME_FORMAT = '%H:%M'
+NOTIFICATION_TIME = '12:00'
+NOTIFICATIONS = [
+    '@all Daily stand-up meeting.',
+    '@all Meeting!',
+]
+FREQUENCY = 5  # read frequency of the last channel message
+NUMBER_OF_ATTEMPTS = 5  # number of attempts to connect
+
+# dialogflow.cloud.google.com
+AGENT_ANSWER = False
+AGENT_TOKEN = '<token>'
+AGENT_LANG = 'en'
+AGENT_SESSION_ID = 'your_chat_name'
