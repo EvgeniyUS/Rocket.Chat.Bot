@@ -29,3 +29,11 @@ AGENT_ANSWER = False
 AGENT_TOKEN = '<token>'
 AGENT_LANG = 'en'
 AGENT_SESSION_ID = 'your_chat_name'
+
+# taiga
+TAIGA_HOST = 'http://taiga.host/'
+TAIGA_USER = 'taiga_user'
+TAIGA_PASSWORD = 'taiga_password'
+TAIGA_THURSDAY_NOTIFICATION_TIME = '15:00'
+TAIGA_FRIDAY_NOTIFICATION_TIME = '10:00'
+TAIGA_NOTIFICATION_TITLE = 'Sprint is ending soon. Unclosed stories:\n ```{json_data}```'

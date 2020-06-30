@@ -1,3 +1,4 @@
-apiai==1.2.3
 requests==2.23.0
+python_taiga==1.0.0
+apiai==1.2.3
 rocketchat_API==1.5
