@@ -103,11 +103,16 @@ class Bot:
         if (date['weekday'] == 3 and date['time'] == settings.TAIGA_THURSDAY_NOTIFICATION_TIME) or \
                 (date['weekday'] == 4 and date['time'] == settings.TAIGA_FRIDAY_NOTIFICATION_TIME):
             if not self.notified_taiga:
-                self.send_message(
-                    settings.TAIGA_NOTIFICATION_TITLE.format(
-                        json_data=json.dumps(not_closed_taiga_stories(), indent=4, ensure_ascii=False)),
-                    alias='Reminder')
-                self.notified_taiga = True
+                taiga_data = not_closed_taiga_stories()
+                if taiga_data.get('error'):
+                    taiga_data['time'] = self.get_date()['time']
+                    pprint(json.dumps(taiga_data, indent=4, ensure_ascii=False))
+                else:
+                    self.send_message(
+                        settings.TAIGA_NOTIFICATION_TITLE.format(
+                            json_data=json.dumps(taiga_data, indent=4, ensure_ascii=False)),
+                        alias='Reminder')
+                    self.notified_taiga = True
         else:
             if self.notified_taiga:
                 self.notified_taiga = False
