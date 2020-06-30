@@ -1,4 +1,5 @@
 START_MESSAGE = 'Chat.Bot is running.\n<Ctrl-C> to stop.'
+STOP_MESSAGE = 'Chat.Bot stopped.'
 CHAT_URL = 'https://chat.example/'
 CHANNEL = 'CHANNEL'
 BOT_NAME = 'bot_name'
@@ -22,7 +23,6 @@ NOTIFICATIONS = [
     '@all Meeting!',
 ]
 FREQUENCY = 5  # read frequency of the last channel message
-NUMBER_OF_ATTEMPTS = 5  # number of attempts to connect
 
 # dialogflow.cloud.google.com
 AGENT_ANSWER = False
@@ -36,4 +36,4 @@ TAIGA_USER = 'taiga_user'
 TAIGA_PASSWORD = 'taiga_password'
 TAIGA_THURSDAY_NOTIFICATION_TIME = '15:00'
 TAIGA_FRIDAY_NOTIFICATION_TIME = '10:00'
-TAIGA_NOTIFICATION_TITLE = 'Sprint is ending soon. Unclosed stories:\n ```{json_data}```'
+TAIGA_NOTIFICATION_TITLE = '@all Sprint is ending soon. Unclosed stories:\n ```{json_data}```'

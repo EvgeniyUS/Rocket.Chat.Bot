@@ -1,7 +1,7 @@
 from requests import sessions
 from pprint import pprint
 from rocketchat_API.rocketchat import RocketChat
-from rocketchat_API.APIExceptions.RocketExceptions import RocketConnectionException
+from rocketchat_API.APIExceptions.RocketExceptions import RocketConnectionException, RocketAuthenticationException
 from time import sleep
 from random import choice
 from datetime import datetime
@@ -16,43 +16,53 @@ class Bot:
         print(settings.START_MESSAGE)
         self.notified = False
         self.notified_taiga = False
-        self.number_of_attempts = 0
-        self.session = self.new_session()
-        self.rocket = self.connect()
+        self.connected = False
+        self.session = None
+        self.rocket = None
         self.run()
 
     @staticmethod
     def new_session():
         return sessions.Session()
 
-    def connect(self):
+    def rocket_connection(self):
         return RocketChat(settings.BOT_NAME,
                           settings.BOT_PASSWORD,
                           server_url=settings.CHAT_URL,
                           session=self.session)
 
-    def history(self):
+    def connection(self):
+        try:
+            if self.session:
+                self.session.close()
+            self.session = self.new_session()
+            self.rocket = self.rocket_connection()
+            self.connected = True
+        except RocketConnectionException:
+            print(f'Connection failed in {self.get_date()["time"]}. Network problem.')
+            self.connected = False
+        except RocketAuthenticationException:
+            print(f'Authentication failed in {self.get_date()["time"]}. Wrong bot credentials.')
+            self.connected = False
+        except Exception as e:
+            print(str(e))
+            self.connected = False
+
+    def last_message(self):
         """
         Возвращает последнее сообщение канала.
         """
         try:
             resp = self.rocket.channels_history(settings.CHANNEL, count=1).json()
             if resp.get('success'):
-                if self.number_of_attempts:
-                    self.number_of_attempts = 0
-                return resp
+                return resp['messages'][0]
             else:
-                if self.number_of_attempts >= settings.NUMBER_OF_ATTEMPTS:
-                    raise RocketConnectionException('Connection failed.')
-                else:
-                    sleep(settings.FREQUENCY)
-                    self.number_of_attempts += 1
-                    self.session = self.new_session()
-                    self.rocket = self.connect()
-                    return self.history()
+                self.connected = False
+                raise RocketConnectionException(
+                    f'Connection failed in {self.get_date()["time"]}.')
         except Exception as e:
             print(str(e))
-            return {'messages': []}
+            return {}
 
     def send_message(self, text, alias='Bot'):
         pprint(self.rocket.chat_post_message(text, channel=settings.CHANNEL, alias=alias).json())
@@ -72,13 +82,14 @@ class Bot:
     @staticmethod
     def get_date():
         date = datetime.now()
-        return date, date.strftime(settings.TIME_FORMAT)
+        return {'weekday': date.weekday(),
+                'time': date.strftime(settings.TIME_FORMAT)}
 
     def notification(self):
         """daily meeting reminder"""
-        date, time = self.get_date()
-        if date.weekday() in range(5):
-            if time == settings.NOTIFICATION_TIME:
+        date = self.get_date()
+        if date['weekday'] in range(5):
+            if date['time'] == settings.NOTIFICATION_TIME:
                 if not self.notified:
                     self.send_message(choice(settings.NOTIFICATIONS), alias='Reminder')
                     self.notified = True
@@ -88,9 +99,9 @@ class Bot:
 
     def taiga_notification(self):
         """taiga reminder"""
-        date, time = self.get_date()
-        if (date.weekday() == 3 and time == settings.TAIGA_THURSDAY_NOTIFICATION_TIME) or \
-                (date.weekday() == 4 and time == settings.TAIGA_FRIDAY_NOTIFICATION_TIME):
+        date = self.get_date()
+        if (date['weekday'] == 3 and date['time'] == settings.TAIGA_THURSDAY_NOTIFICATION_TIME) or \
+                (date['weekday'] == 4 and date['time'] == settings.TAIGA_FRIDAY_NOTIFICATION_TIME):
             if not self.notified_taiga:
                 self.send_message(
                     settings.TAIGA_NOTIFICATION_TITLE.format(
@@ -103,17 +114,27 @@ class Bot:
 
     def run(self):
         while True:
-            for i in self.history()['messages']:
-                if i['u']['username'] != settings.BOT_NAME:
-                    if f'@{settings.BOT_NAME}' in i['msg']:
-                        self.agent_answer(i['msg'])
-                    else:
-                        for t in settings.TRIGGERS.keys():
-                            if t in i['msg']:
-                                self.send_message(choice(settings.TRIGGERS[t]))
-            self.notification()
-            self.taiga_notification()
-            sleep(settings.FREQUENCY)
+            try:
+                if not self.connected:
+                    self.connection()
+                else:
+                    last_message = self.last_message()
+                    if last_message:
+                        if last_message['u']['username'] != settings.BOT_NAME:
+                            if f'@{settings.BOT_NAME}' in last_message['msg']:
+                                self.agent_answer(last_message['msg'])
+                            else:
+                                for t in settings.TRIGGERS.keys():
+                                    if t in last_message['msg']:
+                                        self.send_message(choice(settings.TRIGGERS[t]))
+                        self.notification()
+                        self.taiga_notification()
+                sleep(settings.FREQUENCY)
+            except KeyboardInterrupt:
+                print(settings.STOP_MESSAGE)
+                break
+            except Exception as e:
+                print(str(e))
 
 
 if __name__ == '__main__':
