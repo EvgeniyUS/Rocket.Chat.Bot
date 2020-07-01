@@ -116,7 +116,6 @@ class Bot:
                                     self.send_message(choice(settings.TRIGGERS[t]))
                     self.notification()
                     self.taiga_notification()
-                sleep(settings.FREQUENCY)
             except KeyboardInterrupt:
                 print(settings.STOP_MESSAGE)
                 break
@@ -131,6 +130,7 @@ class Bot:
             except Exception as e:
                 print(str(e))
                 self.connected = False
+            sleep(settings.FREQUENCY)
 
 
 if __name__ == '__main__':
