@@ -4,21 +4,22 @@ from rocketchat_API.rocketchat import RocketChat
 from rocketchat_API.APIExceptions.RocketExceptions import RocketConnectionException, RocketAuthenticationException
 from time import sleep
 from random import choice
-from datetime import datetime
+from datetime import datetime, timedelta
 import apiai
 import json
 import settings
-from taiga_check import not_closed_taiga_stories
+from taiga_check import not_closed_taiga_stories, TAIGA_DATE_FORMAT
 
 
 class Bot:
+    notified = False
+    notified_taiga = False
+    connected = False
+    session = None
+    rocket = None
+
     def __init__(self):
         print(settings.START_MESSAGE)
-        self.notified = False
-        self.notified_taiga = False
-        self.connected = False
-        self.session = None
-        self.rocket = None
         self.run()
 
     def new_session(self):
@@ -37,7 +38,7 @@ class Bot:
         self.rocket_connection()
         self.connected = True
 
-    def last_message(self):
+    def last_message(self) -> dict:
         """
         Возвращает последнее сообщение канала.
         """
@@ -48,10 +49,10 @@ class Bot:
             self.connected = False
             return {}
 
-    def send_message(self, text, alias='Bot'):
+    def send_message(self, text: str, alias='Bot'):
         pprint(self.rocket.chat_post_message(text, channel=settings.CHANNEL, alias=alias).json())
 
-    def agent_answer(self, input_message, username):
+    def agent_answer(self, input_message: str, username: str):
         if settings.AGENT_ANSWER:
             request = apiai.ApiAI(settings.AGENT_TOKEN).text_request()
             request.lang = settings.AGENT_LANG
@@ -65,8 +66,16 @@ class Bot:
     @staticmethod
     def get_date():
         date = datetime.now()
-        return {'weekday': date.weekday(),
-                'time': date.strftime(settings.TIME_FORMAT)}
+        return {
+            'datetime': date,
+            'date': date.strftime(TAIGA_DATE_FORMAT),
+            'weekday': date.weekday(),
+            'time': date.strftime(settings.TIME_FORMAT)
+        }
+
+    @staticmethod
+    def yesterday(date: str) -> str:
+        return datetime.strftime(datetime.strptime(date, TAIGA_DATE_FORMAT) - timedelta(days=1), TAIGA_DATE_FORMAT)
 
     def notification(self):
         """daily meeting reminder"""
@@ -88,13 +97,19 @@ class Bot:
             if not self.notified_taiga:
                 taiga_data = not_closed_taiga_stories()
                 if taiga_data.get('error'):
-                    taiga_data['time'] = self.get_date()['time']
+                    taiga_data['time'] = date['time']
                     pprint(json.dumps(taiga_data, indent=4, ensure_ascii=False))
                 else:
-                    self.send_message(
-                        settings.TAIGA_NOTIFICATION_TITLE.format(
-                            json_data=json.dumps(taiga_data, indent=4, ensure_ascii=False)),
-                        alias='Reminder')
+                    actual_taiga_data = {}
+                    for sprint_name, sprint_data in taiga_data.items():
+                        if sprint_data['FINISH'] == date['date'] or \
+                                self.yesterday(sprint_data['FINISH']) == date['date']:
+                            actual_taiga_data[sprint_name] = sprint_data
+                    if actual_taiga_data:
+                        self.send_message(
+                            settings.TAIGA_NOTIFICATION_TITLE.format(
+                                json_data=json.dumps(actual_taiga_data, indent=4, ensure_ascii=False)),
+                            alias='Reminder')
                     self.notified_taiga = True
         else:
             if self.notified_taiga:
@@ -112,10 +127,11 @@ class Bot:
                             self.agent_answer(last_message['msg'], last_message['u']['username'])
                         else:
                             for t in settings.TRIGGERS.keys():
-                                if t in last_message['msg']:
+                                if t in last_message['msg'].lower():
                                     self.send_message(choice(settings.TRIGGERS[t]))
                     self.notification()
                     self.taiga_notification()
+                    sleep(settings.FREQUENCY)
             except KeyboardInterrupt:
                 print(settings.STOP_MESSAGE)
                 break
@@ -123,14 +139,16 @@ class Bot:
                 print(f'Connection failed at {self.get_date()["time"]}, {self.get_date()["weekday"]}.'
                       f'Network problem.')
                 self.connected = False
+                sleep(settings.FREQUENCY)
             except RocketAuthenticationException:
                 print(f'Authentication failed at {self.get_date()["time"]}, {self.get_date()["weekday"]}.'
                       f'Wrong bot credentials.')
                 self.connected = False
+                sleep(settings.FREQUENCY)
             except Exception as e:
                 print(str(e))
                 self.connected = False
-            sleep(settings.FREQUENCY)
+                sleep(settings.FREQUENCY)
 
 
 if __name__ == '__main__':
