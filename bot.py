@@ -60,7 +60,7 @@ class Bot:
             request.query = input_message
             response = json.loads(request.getresponse().read().decode('utf-8'))
             answer = response['result']['fulfillment']['speech']
-            self.send_message(f'@{username} {answer if answer else choice(["нет", "да", "хз..."])}')
+            self.send_message(f'@{username} {answer if answer else choice(["нет", "да", "хз"])}')
 
     @staticmethod
     def get_date():
