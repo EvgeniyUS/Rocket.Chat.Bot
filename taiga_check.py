@@ -37,4 +37,5 @@ def not_closed_taiga_stories():
 
 
 if __name__ == '__main__':
-    print(not_closed_taiga_stories())
+    from pprint import pprint
+    pprint(not_closed_taiga_stories())
