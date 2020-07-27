@@ -1,26 +1,96 @@
+import os
+import sys
+import time
+import json
+import atexit
+import signal
+import apiai
+
+from pathlib import Path
 from requests import sessions
 from pprint import pprint
-from rocketchat_API.rocketchat import RocketChat
-from rocketchat_API.APIExceptions.RocketExceptions import RocketConnectionException, RocketAuthenticationException
-from time import sleep
 from random import choice
 from datetime import datetime, timedelta
-import apiai
-import json
+
+from rocketchat_API.rocketchat import RocketChat
+from rocketchat_API.APIExceptions.RocketExceptions import RocketConnectionException, RocketAuthenticationException
+
 import settings
 from taiga_check import not_closed_taiga_stories, TAIGA_DATE_FORMAT
 
 
-class Bot:
+class Bot(object):
     notified = False
     notified_taiga = False
     connected = False
     session = None
     rocket = None
 
-    def __init__(self):
+    def __init__(self, pid_file, stdout, stderr):
+        self.pid_file = pid_file
+        self.stdout = stdout
+        self.stderr = stderr
+
+    def del_pid(self):
+        os.remove(self.pid_file)
+
+    def demonization(self):
+        if os.fork():
+            sys.exit()
+        os.chdir("/")
+        os.setsid()
+        os.umask(0)
+        if os.fork():
+            sys.exit()
+        with open('/dev/null', 'r') as dev_null:
+            os.dup2(dev_null.fileno(), sys.stdin.fileno())
+        sys.stderr.flush()
+        with open(self.stderr, 'a+') as stderr:
+            os.dup2(stderr.fileno(), sys.stderr.fileno())
+        sys.stdout.flush()
+        with open(self.stdout, 'a+') as stdout:
+            os.dup2(stdout.fileno(), sys.stdout.fileno())
+        atexit.register(self.del_pid)
+        pid = str(os.getpid())
+        with open(self.pid_file, 'w+') as pid_file:
+            pid_file.write('{0}'.format(pid))
+
+    def get_pid_by_file(self):
+        try:
+            with open(self.pid_file, 'r') as pid_file:
+                pid = int(pid_file.read().strip())
+            return pid
+        except IOError:
+            return
+
+    def start(self):
         print(settings.START_MESSAGE)
+        if self.get_pid_by_file():
+            print('PID file {0} exists. Is the deamon already running?'.format(self.pid_file))
+            sys.exit(1)
+        self.demonization()
         self.run()
+
+    def stop(self):
+        print(settings.STOP_MESSAGE)
+        pid = self.get_pid_by_file()
+        if not pid:
+            print("PID file {0} doesn't exist. Is the daemon not running?".format(self.pid_file))
+            return
+        try:
+            while 1:
+                os.kill(pid, signal.SIGTERM)
+                time.sleep(0.1)
+        except OSError as err:
+            if 'No such process' in err.strerror and os.path.exists(self.pid_file):
+                os.remove(self.pid_file)
+            else:
+                print(err)
+                sys.exit(1)
+
+    def restart(self):
+        self.stop()
+        self.start()
 
     def new_session(self):
         if self.session:
@@ -39,9 +109,7 @@ class Bot:
         self.connected = True
 
     def last_message(self) -> dict:
-        """
-        Возвращает последнее сообщение канала.
-        """
+        """Возвращает последнее сообщение канала"""
         resp = self.rocket.channels_history(settings.CHANNEL, count=1).json()
         if resp.get('success'):
             return resp['messages'][0]
@@ -128,10 +196,12 @@ class Bot:
                         else:
                             for t in settings.TRIGGERS.keys():
                                 if t in last_message['msg'].lower():
-                                    self.send_message(choice(settings.TRIGGERS[t]))
+                                    self.send_message(
+                                        choice(settings.TRIGGERS[t]).format(user=last_message['u']['username'])
+                                    )
                     self.notification()
                     self.taiga_notification()
-                    sleep(settings.FREQUENCY)
+                    time.sleep(settings.FREQUENCY)
             except KeyboardInterrupt:
                 print(settings.STOP_MESSAGE)
                 break
@@ -139,17 +209,32 @@ class Bot:
                 print(f'Connection failed at {self.get_date()["time"]}, {self.get_date()["weekday"]}.'
                       f'Network problem.')
                 self.connected = False
-                sleep(settings.FREQUENCY)
+                time.sleep(settings.FREQUENCY)
             except RocketAuthenticationException:
                 print(f'Authentication failed at {self.get_date()["time"]}, {self.get_date()["weekday"]}.'
                       f'Wrong bot credentials.')
                 self.connected = False
-                sleep(settings.FREQUENCY)
+                time.sleep(settings.FREQUENCY)
             except Exception as e:
                 print(str(e))
                 self.connected = False
-                sleep(settings.FREQUENCY)
+                time.sleep(settings.FREQUENCY)
 
 
 if __name__ == '__main__':
-    Bot()
+    if len(sys.argv) < 2:
+        print("Usage: {0} start|stop|restart".format(sys.argv[0]))
+        sys.exit(2)
+    home = str(Path.home())
+    daemon = Bot('/tmp/rocket_chat_bot.pid',
+                 stdout=f'{home}/rocket_chat_bot_out.log',
+                 stderr=f'{home}/rocket_chat_bot_err.log')
+    if 'start' == sys.argv[1]:
+        daemon.start()
+    elif 'stop' == sys.argv[1]:
+        daemon.stop()
+    elif 'restart' == sys.argv[1]:
+        daemon.restart()
+    else:
+        print("Unknown command '{0}'".format(sys.argv[1]))
+        sys.exit(2)
