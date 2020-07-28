@@ -1,5 +1,5 @@
-START_MESSAGE = 'Chat.Bot is running.\n<Ctrl-C> to stop.'
-STOP_MESSAGE = 'Chat.Bot stopped.'
+START_MESSAGE = 'Rocket.Chat.Bot starting...'
+STOP_MESSAGE = 'Rocket.Chat.Bot stopping...'
 CHAT_URL = 'https://chat.example/'
 CHANNEL = 'CHANNEL'
 BOT_NAME = 'bot_name'
