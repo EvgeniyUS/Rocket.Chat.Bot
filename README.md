@@ -1,4 +1,4 @@
-# **VeiL.Chat.Bot**
+# **Rocket.Chat.Bot**
 
-**start:**
->python3 /`<path>`/bot.py
+**usage:**
+>python3 `<path_to>`/bot.py `start` / `restart` / `stop`
