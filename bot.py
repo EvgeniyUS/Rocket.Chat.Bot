@@ -5,6 +5,7 @@ import json
 import atexit
 import signal
 import apiai
+import subprocess
 
 from pathlib import Path
 from requests import sessions
@@ -62,6 +63,14 @@ class Bot(object):
             return pid
         except IOError:
             return
+
+    def status(self):
+        pid = self.get_pid_by_file()
+        if not pid:
+            print('\033[91mDisabled\033[0m')
+            return
+        output = subprocess.getoutput(f'ps -o cmd= -p {pid}')
+        print('\033[92mEnabled\033[0m') if output else print('\033[91mDisabled\033[0m')
 
     def start(self):
         print(settings.START_MESSAGE)
@@ -223,7 +232,7 @@ class Bot(object):
 
 if __name__ == '__main__':
     if len(sys.argv) < 2:
-        print("Usage: {0} start|stop|restart".format(sys.argv[0]))
+        print("Usage: {0} start|stop|restart|status".format(sys.argv[0]))
         sys.exit(2)
     home = str(Path.home())
     daemon = Bot('/tmp/rocket_chat_bot.pid',
@@ -235,6 +244,8 @@ if __name__ == '__main__':
         daemon.stop()
     elif 'restart' == sys.argv[1]:
         daemon.restart()
+    elif 'status' == sys.argv[1]:
+        daemon.status()
     else:
         print("Unknown command '{0}'".format(sys.argv[1]))
         sys.exit(2)
