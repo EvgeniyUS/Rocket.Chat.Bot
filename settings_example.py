@@ -37,3 +37,7 @@ TAIGA_PASSWORD = 'taiga_password'
 TAIGA_THURSDAY_NOTIFICATION_TIME = '15:00'
 TAIGA_FRIDAY_NOTIFICATION_TIME = '10:00'
 TAIGA_NOTIFICATION_TITLE = '@all Sprint is ending soon. Unclosed stories:\n ```{json_data}```'
+
+# site messages
+SITE_MESSAGES_URL = 'https://example.google.com/chat/check_messages/'
+SITE_BOT_NAME = 'Example.google.com'

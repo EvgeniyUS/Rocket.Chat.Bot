@@ -6,6 +6,7 @@ import atexit
 import signal
 import apiai
 import subprocess
+import urllib.request
 
 from pathlib import Path
 from requests import sessions
@@ -192,6 +193,14 @@ class Bot(object):
             if self.notified_taiga:
                 self.notified_taiga = False
 
+    def site_messages(self):
+        """Ретрансляция сообщений с mashtab.org"""
+        resp = urllib.request.urlopen(settings.SITE_MESSAGES_URL)
+        site_messages = json.loads(resp.read())
+        for message in site_messages:
+            if message.get('user') and message.get('text'):
+                self.send_message("{user}: {text}".format(**message), alias=settings.SITE_BOT_NAME)
+
     def run(self):
         while True:
             try:
@@ -210,6 +219,7 @@ class Bot(object):
                                     )
                     self.notification()
                     self.taiga_notification()
+                    self.site_messages()
                     time.sleep(settings.FREQUENCY)
             except KeyboardInterrupt:
                 print(settings.STOP_MESSAGE)
