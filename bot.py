@@ -113,6 +113,11 @@ class Bot(object):
                                  server_url=settings.CHAT_URL,
                                  session=self.session)
 
+    def get_channels(self):
+        self.new_session()
+        self.rocket_connection()
+        pprint(self.rocket.channels_list().json())
+
     def connection(self):
         self.new_session()
         self.rocket_connection()
@@ -127,8 +132,8 @@ class Bot(object):
             self.connected = False
             return {}
 
-    def send_message(self, text: str, alias='Bot'):
-        pprint(self.rocket.chat_post_message(text, channel=settings.CHANNEL, alias=alias).json())
+    def send_message(self, text: str, alias='Bot', channel=settings.CHANNEL):
+        pprint(self.rocket.chat_post_message(text, channel=channel, alias=alias).json())
 
     def agent_answer(self, input_message: str, username: str):
         if settings.AGENT_ANSWER:
@@ -248,6 +253,7 @@ if __name__ == '__main__':
     daemon = Bot('/tmp/rocket_chat_bot.pid',
                  stdout=f'{home}/rocket_chat_bot_out.log',
                  stderr=f'{home}/rocket_chat_bot_err.log')
+    # daemon.get_channels()
     if 'start' == sys.argv[1]:
         daemon.start()
     elif 'stop' == sys.argv[1]:
