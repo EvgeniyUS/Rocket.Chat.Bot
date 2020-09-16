@@ -204,7 +204,9 @@ class Bot(object):
         site_messages = json.loads(resp.read())
         for message in site_messages:
             if message.get('user') and message.get('text'):
-                self.send_message("{user}: {text}".format(**message), alias=settings.SITE_BOT_NAME)
+                self.send_message("{user}: {text}".format(**message),
+                                  alias=settings.SITE_BOT_NAME,
+                                  channel='support')
 
     def run(self):
         while True:
