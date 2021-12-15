@@ -23,6 +23,7 @@ NOTIFICATIONS = [
     '@all Meeting!',
 ]
 FREQUENCY = 5  # read frequency of the last channel message
+RECONNECT_FREQUENCY = 300
 
 # dialogflow.cloud.google.com
 AGENT_ANSWER = False
@@ -34,6 +35,19 @@ AGENT_SESSION_ID = 'your_chat_name'
 TAIGA_HOST = 'http://taiga.host/'
 TAIGA_USER = 'taiga_user'
 TAIGA_PASSWORD = 'taiga_password'
+TAIGA_TODAY_NOTIFICATION_TIME = '11:00'
+TAIGA_EVE_NOTIFICATION_TIME = '15:00'
+GIT_NOTIFICATION_TIME = '15:00'
 TAIGA_THURSDAY_NOTIFICATION_TIME = '15:00'
 TAIGA_FRIDAY_NOTIFICATION_TIME = '10:00'
 TAIGA_NOTIFICATION_TITLE = '@all Sprint is ending soon. Unclosed stories:\n ```{json_data}```'
+
+# site messages
+SITE_MESSAGES_URL = 'https://qa.site.org/messages/'
+SITE_BOT_NAME = 'qa.site.org'
+
+# GitLab
+GITLAB_URL = 'http://gitlab.example.test/'
+GITLAB_READ_TOKEN = 'token'
+PROJECT_ID = 11
+WEEKS_TO_BECOME_OLD = 2
